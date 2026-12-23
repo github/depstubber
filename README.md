@@ -43,8 +43,9 @@ Limitations:
   automatically stubbed.
 - It cannot currently distinguish between type aliases. This is a
   limitation of the `reflect` package.
-- It makes new method declarations for promoted methods. This is a
-   limitation of the `reflect` package.
+- Promoted methods may still get explicit stubs when an embedded field
+  cannot be preserved or the compiler does not identify its generated
+  method wrappers.
 
 Please feel free to submit a [pull
 request](https://github.com/github/depstubber/pulls) for any of the above, or
