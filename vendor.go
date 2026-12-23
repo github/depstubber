@@ -94,11 +94,20 @@ func stubModulesTxt() {
 		// Find imports from all Go files in the project
 		usedPackages := findPackagesInSourceCode(modRoot)
 
+		replacements := make(map[module.Version]module.Version)
+		for _, r := range modFile.Replace {
+			replacements[r.Old] = r.New
+		}
+
 		generated := make(map[module.Version]bool)
 		var buf bytes.Buffer
 		for _, r := range modFile.Require {
 			generated[r.Mod] = true
-			line := moduleLine(r.Mod, module.Version{})
+			replacement, ok := replacements[r.Mod]
+			if !ok {
+				replacement = replacements[module.Version{Path: r.Mod.Path}]
+			}
+			line := moduleLine(r.Mod, replacement)
 			buf.WriteString(line)
 			buf.WriteString("## explicit\n")
 
@@ -119,7 +128,7 @@ func stubModulesTxt() {
 		// directory can't otherwise determine that those replacements had no effect.
 		for _, r := range modFile.Replace {
 			if generated[r.Old] {
-				// We we already recorded this replacement in the entry for the replaced
+				// We already recorded this replacement in the entry for the replaced
 				// module with the packages it provides.
 				continue
 			}
