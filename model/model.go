@@ -718,10 +718,16 @@ func (pkg *Package) isPromoted(t reflect.Type, m reflect.Method) bool {
 			return false
 		}
 		receiver := f.Type
-		if m.Type.In(0).Kind() == reflect.Ptr && receiver.Kind() != reflect.Ptr && receiver.Kind() != reflect.Interface {
+		// A pointer method can also make a value selector ambiguous.
+		if receiver.Kind() != reflect.Ptr && receiver.Kind() != reflect.Interface {
 			receiver = reflect.PtrTo(receiver)
 		}
 		if _, ok := receiver.MethodByName(m.Name); ok {
+			// Fallback declarations on embedded types can shorten the
+			// promotion path. Preserve the outer method if paths compete.
+			if found {
+				return false
+			}
 			found = true
 		}
 	}

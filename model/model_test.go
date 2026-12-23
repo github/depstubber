@@ -31,6 +31,27 @@ func (hidden) Visible() {}
 
 type WithHidden struct{ hidden }
 
+type Direct struct{}
+
+func (Direct) Visible() {}
+
+type hiddenPointer struct{}
+
+func (*hiddenPointer) Visible() {}
+
+type WithHiddenPointer struct{ hiddenPointer }
+
+// Removing a hidden embedding moves its fallback method up one level,
+// where it competes with Direct.Visible in the generated stub.
+type MixedDepth struct {
+	Direct
+	WithHidden
+}
+type MixedPointerDepth struct {
+	Direct
+	WithHiddenPointer
+}
+
 func TestEmbeddedMethods(t *testing.T) {
 	for _, tc := range []struct {
 		value interface{}
@@ -42,6 +63,8 @@ func TestEmbeddedMethods(t *testing.T) {
 		{WithPointer{}, nil},
 		{Inner{}, []string{"Pointer", "Value"}},
 		{WithHidden{}, []string{"Visible"}},
+		{MixedDepth{}, []string{"Visible"}},
+		{MixedPointerDepth{}, []string{"Visible"}},
 	} {
 		typ := reflect.TypeOf(tc.value)
 		t.Run(typ.Name(), func(t *testing.T) {
